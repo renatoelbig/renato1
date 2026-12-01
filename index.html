@@ -10,3 +10,44 @@ else if(page==='kitchen'){const active=orders.filter(o=>o.status!=='ENTREGADO'),
 else if(page==='brief'){app.innerHTML=`<div class="brief"><h2>📋 RESUMEN PARA EL PROGRAMADOR</h2><div class="panel"><b>Objetivo</b><p>Construir una aplicación táctil de pedidos BIG BURGER con menú personalizable y pantalla de cocina conectada en tiempo real.</p><b>Flujo</b><p>Elegir hamburguesa → personalizar ingredientes y extras → elegir bebida, servicio y ajíes → carrito → confirmar pago → cocina.</p><b>Cocina</b><p>Estados: NUEVO → PREPARANDO → ENTREGADO. Mostrar tickets con todas las modificaciones y una guía fija arriba a la derecha.</p><b>Regla principal</b><p><strong class="gold">La guía suma carnes, panes, cheddar y tocino de todos los pedidos NUEVOS y PREPARANDO. Al entregar un pedido, descuenta solo sus ingredientes. Si se reabre, los vuelve a sumar.</strong> Debe considerar carne doble, extras, ingredientes retirados y cantidades.</p><b>Necesario para producción</b><ul><li>Sincronización entre caja y cocina; almacenamiento persistente en servidor.</li><li>Recetas y precios configurables, permisos y registro de cambios.</li><li>Control de duplicados, cancelaciones, correcciones y pedidos demorados.</li><li>Impresión de tickets y respaldo ante cortes de conexión.</li><li>Validar las recetas y cargos demostrativos antes de publicar.</li></ul><b>Alcance de este archivo</b><p>Es un simulador navegable, sin instalación ni internet, con datos locales en este navegador. No procesa pagos ni conecta dispositivos. Su finalidad es demostrar la experiencia y las reglas.</p></div><div class="line"><button onclick="go('menu')">🍔 PROBAR MENÚ</button><button onclick="go('kitchen')">👨‍🍳 PROBAR COCINA</button></div></div>`}}
 function toggleIng(n){if(edit.removed.includes(n))edit.removed=edit.removed.filter(x=>x!==n);else edit.removed.push(n);render()};function submitOrder(){if(!cart.length)return;orders.push({id:seq++,lines:structuredClone(cart),total:cartTotal(),pay,status:'NUEVO'});cart=[];history=false;save();go('kitchen')};function statusOrder(id,status){const o=orders.find(x=>x.id===id);if(o)o.status=status;save();render()};function demo(){const line=(idx,qty=1,dbl=false)=>({idx,qty,dbl,removed:[],extra:{},drink:products[idx].roast?'incluida':'',take:false,ajis:{}});[[line(0,2),line(9,1,true)],[line(1),line(3,2)],[line(2),line(6,1,true),line(8)]].forEach(lines=>orders.push({id:seq++,lines,total:lines.reduce((s,l)=>s+subtotal(l),0),pay:'Efectivo',status:'PREPARANDO'}));history=false;save();render()};function resetDemo(){if(!confirm('¿Borrar los pedidos de prueba guardados en este navegador?'))return;orders=[];seq=101;cart=[];save();history=false;render()};function copyTicket(id){const o=orders.find(x=>x.id===id),s=count(o.lines),t=[`BIG KITCHEN #${o.id}`,`ESTADO: ${o.status}`,...o.lines.flatMap(l=>[`${l.qty}x ${products[l.idx].n}${l.dbl?' DOBLE':''}`,...(l.removed||[]).map(n=>'SIN '+n),...Object.entries(l.extra||{}).filter(x=>x[1]).map(([n,q])=>'EXTRA '+n+' x'+q),...Object.entries(l.ajis||{}).filter(x=>x[1]).map(([n,q])=>'AJÍ '+n+' x'+q*l.qty)]),`CARNES ${s.m} | PANES ${s.b} | CHEDDAR ${s.c} | TOCINO ${s.t}`,`TOTAL ${money(o.total)}`].join('\n');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).then(()=>alert('Ticket copiado')).catch(()=>prompt('Copia el ticket:',t));else prompt('Copia el ticket:',t)}render();
 </script></body></html>
+
+<style>
+.big-photo {
+  width: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+  display: block;
+}
+.big-preview {
+  width: 100%;
+  max-width: 380px;
+  margin: 12px auto;
+}
+</style>
+
+<script>
+const originalRender = render;
+
+render = function() {
+  originalRender();
+
+  if (page === 'menu') {
+    document.querySelectorAll('.tile').forEach(tile => {
+      if (tile.querySelector('b')?.textContent === 'Clásica') {
+        tile.querySelector('.emoji').innerHTML =
+          '<img class="big-photo" src="clasica.jpg" alt="Clásica">';
+      }
+    });
+  }
+
+  if (page === 'edit' && products[idx].n === 'Clásica') {
+    const foto = document.createElement('img');
+    foto.src = edit.dbl ? 'clasica-doble.jpg' : 'clasica.jpg';
+    foto.className = 'big-photo big-preview';
+    foto.alt = edit.dbl ? 'Clásica Doble' : 'Clásica';
+    app.querySelector('h2').after(foto);
+  }
+};
+
+render();
+</script>
